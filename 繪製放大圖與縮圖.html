@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>六年級數學：放大圖與縮圖・平板方格紙繪圖工坊</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 50%, #fefce8 100%);
+      --card: rgba(255, 255, 255, 0.96);
+      --primary: #2563eb;
+      --accent: #ea580c;
+      --success: #16a34a;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh; /* 鎖定單屏高度，平板免上下捲動 */
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 緊湊型頂部導覽列 */
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      color: white;
+      padding: 7px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
+      border-bottom: 2px solid #60a5fa;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      letter-spacing: 0.3px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84rem;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mode-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.14);
+      color: white;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: #facc15;
+      color: #0f172a;
+      border-color: #fde047;
+    }
+
+    /* 主容器自動填滿剩餘螢幕高度 */
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 6px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* 任務題目列 */
+    .mission-bar {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+      border: 1.5px solid #bfdbfe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .mission-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mission-badge {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-weight: 900;
+      font-size: 0.86rem;
+    }
+
+    .mission-text {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .mission-text strong {
+      color: #ea580c;
+      font-size: 1.06rem;
+    }
+
+    .mission-nav {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: white;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .q-select {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1.5px solid #93c5fd;
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    /* 觸控繪圖工具列 */
+    .toolbar {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+      border: 1.5px solid white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .t-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      border-bottom-width: 3px;
+      background: white;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .t-btn:active {
+      transform: translateY(1px);
+      border-bottom-width: 1.5px;
+    }
+
+    .t-btn.active-orange {
+      background: #fff7ed;
+      border-color: #ea580c;
+      color: #c2410c;
+    }
+
+    .t-btn.active-blue {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+
+    .t-btn.active-erase {
+      background: #fef2f2;
+      border-color: #dc2626;
+      color: #b91c1c;
+    }
+
+    .btn-check {
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      color: white;
+      border: none;
+      border-bottom: 3px solid #15803d;
+      padding: 7px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
+    }
+
+    .btn-check:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+
+    /* 方格紙畫布容器：自動伸縮占滿剩餘高度 */
+    .canvas-card {
+      background: white;
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      border: 2px solid #93c5fd;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .touch-tip {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .live-measure {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 900;
+      border: 1px solid #fcd34d;
+      white-space: nowrap;
+    }
+
+    .canvas-stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    canvas#gridCanvas {
+      display: block;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* 懸浮於畫布底部的批改提示條（不擠壓畫布高度） */
+    .feedback-banner {
+      display: none;
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94%, 820px);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+      z-index: 10;
+    }
+
+    .feedback-banner.ok {
+      display: block;
+      background: #dcfce7;
+      border: 2px solid #22c55e;
+      color: #14532d;
+    }
+
+    .feedback-banner.err {
+      display: block;
+      background: #fee2e2;
+      border: 2px solid #ef4444;
+      color: #7f1d1d;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>✏️ 放大圖與縮圖・平板方格紙繪圖工坊</h1>
+  <div class="header-right">
+    <div class="progress-pill" id="solvedBadge">🏆 完成：<span id="solvedCount">0</span> / 10 題</div>
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btnModeMission" onclick="switchMode('mission')">🎯 任務闖關</button>
+      <button class="mode-btn" id="btnModeFree" onclick="switchMode('free')">🎨 自由畫板</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 任務題目列 -->
+  <div class="mission-bar" id="missionBar">
+    <div class="mission-info">
+      <span class="mission-badge" id="missionNum">第 1 / 10 題</span>
+      <span class="mission-text" id="missionPrompt">請在右側空白方格區，畫出左側藍色直角三角形的 <strong>2 倍放大圖</strong></span>
+    </div>
+    <div class="mission-nav">
+      <select id="missionSelect" class="q-select" onchange="loadMission(Number(this.value))"></select>
+      <button class="nav-btn" onclick="prevMission()">⬅️ 上一題</button>
+      <button class="nav-btn" onclick="nextMission()">下一題 ➡️</button>
+    </div>
+  </div>
+
+  <!-- 觸控繪圖工具列 -->
+  <div class="toolbar">
+    <div class="tool-group">
+      <button class="t-btn active-orange" id="toolOrange" onclick="setTool('orange')">✏️ 橘筆（縮放圖）</button>
+      <button class="t-btn" id="toolBlue" onclick="setTool('blue')" style="display:none;">🖊️ 藍筆（原圖）</button>
+      <button class="t-btn" id="toolErase" onclick="setTool('erase')">🧽 橡皮擦</button>
+      <button class="t-btn" onclick="undoLine()">↩️ 復原</button>
+      <button class="t-btn" onclick="clearUserLines()">🗑️ 清除</button>
+    </div>
+
+    <div class="tool-group">
+      <label class="t-btn" style="padding: 5px 10px;">
+        <input type="checkbox" id="chkShowLen" checked onchange="drawAll()" style="width:15px;height:15px;" />
+        <span>📏 顯示格數</span>
+      </label>
+      <button class="btn-check" id="btnCheck" onclick="checkDrawing()">✔️ 檢查答案</button>
+    </div>
+  </div>
+
+  <!-- 方格紙畫布區 -->
+  <div class="canvas-card">
+    <div class="touch-tip">
+      <span>👆 手指「點起點 ➔ 點終點」或「按住拖拉」，線段會自動對齊格線</span>
+      <span class="live-measure" id="liveMeasure">準備繪製（1 格 = 1 單位）</span>
+    </div>
+
+    <div class="canvas-stage" id="canvasStage">
+      <canvas id="gridCanvas"></canvas>
+    </div>
+
+    <div id="feedbackBanner" class="feedback-banner" onclick="hideFeedback()"></div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('gridCanvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('canvasStage');
+
+  // 固定邏輯網格數：30 欄 × 14 列（足夠容納所有 10 道題目）
+  const COLS = 30;
+  const ROWS = 14;
+  let cellPx = 32; // 會依平板可視區域動態計算，保證全屏免捲動
+
+  let appMode = 'mission';
+  let currentTool = 'orange';
+  let userLines = [];
+  let pendingStart = null;
+  let hoverGrid = null;
+  let isDragging = false;
+  let solvedSet = new Set();
+
+  // 10 道漸進式任務題庫（左側原圖區為第 0~9 欄，右側作圖區為第 10~29 欄）
+  const MISSIONS = [
+    {
+      shortName: '第 1 題：直角三角形（2倍放大）',
+      prompt: '請在右側空白方格區，畫出左側藍色直角三角形的 <strong>2 倍放大圖</strong>',
+      scale: 2,
+      origLines: [
+        { x1: 3, y1: 10, x2: 6, y2: 10 },
+        { x1: 6, y1: 10, x2: 3, y2: 8 },
+        { x1: 3, y1: 8, x2: 3, y2: 10 }
+      ],
+      hint: '原圖底邊是 3 格、高是 2 格；2 倍放大圖的底邊要畫 6 格、高要畫 4 格喔！'
+    },
+    {
+      shortName: '第 2 題：長方形（3倍放大）',
+      prompt: '請在右側空白方格區，畫出左側藍色長方形的 <strong>3 倍放大圖</strong>',
+      scale: 3,
+      origLines: [
+        { x1: 3, y1: 9, x2: 6, y2: 9 },
+        { x1: 6, y1: 9, x2: 6, y2: 7 },
+        { x1: 6, y1: 7, x2: 3, y2: 7 },
+        { x1: 3, y1: 7, x2: 3, y2: 9 }
+      ],
+      hint: '原圖寬 3 格、高 2 格；3 倍放大圖要畫成寬 9 格、高 6 格的長方形！'
+    },
+    {
+      shortName: '第 3 題：正方形（1/2倍縮圖）',
+      prompt: '請在右側空白方格區，畫出左側藍色正方形的 <strong>1/2 倍縮圖</strong>',
+      scale: 0.5,
+      origLines: [
+        { x1: 2, y1: 10, x2: 8, y2: 10 },
+        { x1: 8, y1: 10, x2: 8, y2: 4 },
+        { x1: 8, y1: 4, x2: 2, y2: 4 },
+        { x1: 2, y1: 4, x2: 2, y2: 10 }
+      ],
+      hint: '原圖每邊都是 6 格；1/2 倍縮圖每邊只要畫 6 ÷ 2 ＝ 3 格喔！'
+    },
+    {
+      shortName: '第 4 題：直角梯形（1/2倍縮圖）',
+      prompt: '請在右側空白方格區，畫出左側藍色直角梯形的 <strong>1/2 倍縮圖</strong>',
+      scale: 0.5,
+      origLines: [
+        { x1: 2, y1: 10, x2: 8, y2: 10 },
+        { x1: 8, y1: 10, x2: 6, y2: 6 },
+        { x1: 6, y1: 6, x2: 2, y2: 6 },
+        { x1: 2, y1: 6, x2: 2, y2: 10 }
+      ],
+      hint: '原圖下底 6 格、上底 4 格、高 4 格；縮小成 1/2 倍後，下底 3 格、上底 2 格、高 2 格！'
+    },
+    {
+      shortName: '第 5 題：平行四邊形（2倍放大）',
+      prompt: '請在右側空白方格區，畫出左側藍色平行四邊形的 <strong>2 倍放大圖</strong>',
+      scale: 2,
+      origLines: [
+        { x1: 2, y1: 9, x2: 5, y2: 9 },
+        { x1: 5, y1: 9, x2: 6, y2: 7 },
+        { x1: 6, y1: 7, x2: 3, y2: 7 },
+        { x1: 3, y1: 7, x2: 2, y2: 9 }
+      ],
+      hint: '原圖底 3 格、高 2 格（頂點往右偏 1 格）；2 倍放大圖底 6 格、高 4 格（頂點往右偏 2 格）！'
+    },
+    {
+      shortName: '第 6 題：五邊形小屋（2倍放大）',
+      prompt: '請在右側空白方格區，畫出左側藍色五邊形小屋的 <strong>2 倍放大圖</strong>',
+      scale: 2,
+      origLines: [
+        { x1: 3, y1: 10, x2: 7, y2: 10 },
+        { x1: 7, y1: 10, x2: 7, y2: 8 },
+        { x1: 7, y1: 8, x2: 5, y2: 6 },
+        { x1: 5, y1: 6, x2: 3, y2: 8 },
+        { x1: 3, y1: 8, x2: 3, y2: 10 }
+      ],
+      hint: '原圖底部寬 4 格、左右牆高 2 格、屋頂尖端距離底部 4 格；全部邊長都乘以 2 倍！'
+    },
+    {
+      shortName: '第 7 題：等腰三角形（2倍放大）',
+      prompt: '請在右側空白方格區，畫出左側藍色等腰三角形的 <strong>2 倍放大圖</strong>',
+      scale: 2,
+      origLines: [
+        { x1: 3, y1: 10, x2: 7, y2: 10 },
+        { x1: 7, y1: 10, x2: 5, y2: 7 },
+        { x1: 5, y1: 7, x2: 3, y2: 10 }
+      ],
+      hint: '原圖底邊 4 格、高 3 格（頂點在底邊正中央上方）；2 倍放大圖底邊要畫 8 格、高要畫 6 格！'
+    },
+    {
+      shortName: '第 8 題：L 形六邊形（1/2倍縮圖）',
+      prompt: '請在右側空白方格區，畫出左側藍色 L 形圖案的 <strong>1/2 倍縮圖</strong>',
+      scale: 0.5,
+      origLines: [
+        { x1: 2, y1: 11, x2: 8, y2: 11 },
+        { x1: 8, y1: 11, x2: 8, y2: 9 },
+        { x1: 8, y1: 9, x2: 4, y2: 9 },
+        { x1: 4, y1: 9, x2: 4, y2: 5 },
+        { x1: 4, y1: 5, x2: 2, y2: 5 },
+        { x1: 2, y1: 5, x2: 2, y2: 11 }
+      ],
+      hint: '把 L 形的每一段邊長都除以 2：底邊 6→3 格、左邊 6→3 格、突出厚度 2→1 格！'
+    },
+    {
+      shortName: '第 9 題：對稱菱形（2倍放大）',
+      prompt: '請在右側空白方格區，畫出左側藍色菱形的 <strong>2 倍放大圖</strong>',
+      scale: 2,
+      origLines: [
+        { x1: 5, y1: 9, x2: 7, y2: 8 },
+        { x1: 7, y1: 8, x2: 5, y2: 7 },
+        { x1: 5, y1: 7, x2: 3, y2: 8 },
+        { x1: 3, y1: 8, x2: 5, y2: 9 }
+      ],
+      hint: '數對角線最準！原圖左右寬 4 格、上下高 2 格；2 倍放大圖的左右尖端相距 8 格、上下尖端相距 4 格！'
+    },
+    {
+      shortName: '第 10 題：階梯多邊形（1/3倍縮圖）',
+      prompt: '終極魔王題！請畫出左側藍色階梯多邊形的 <strong>1/3 倍縮圖</strong>',
+      scale: 1 / 3,
+      origLines: [
+        { x1: 2, y1: 11, x2: 8, y2: 11 },
+        { x1: 8, y1: 11, x2: 8, y2: 8 },
+        { x1: 8, y1: 8, x2: 5, y2: 8 },
+        { x1: 5, y1: 8, x2: 5, y2: 5 },
+        { x1: 5, y1: 5, x2: 2, y2: 5 },
+        { x1: 2, y1: 5, x2: 2, y2: 11 }
+      ],
+      hint: '1/3 倍縮圖就是把每段邊長都「除以 3」！原本 6 格的邊變成 2 格，原本 3 格的台階變成 1 格！'
+    }
+  ];
+
+  let missionIdx = 0;
+
+  // 動態計算畫布尺寸，保證一屏完整呈現免捲動
+  function resizeCanvasToFit() {
+    const rect = stage.getBoundingClientRect();
+    const availW = Math.max(300, rect.width - 4);
+    const availH = Math.max(200, rect.height - 4);
+
+    cellPx = Math.floor(Math.min(availW / COLS, availH / ROWS));
+    cellPx = Math.max(14, cellPx);
+
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = cellPx * COLS;
+    const cssH = cellPx * ROWS;
+
+    canvas.style.width = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawAll();
+  }
+
+  function initMissionDropdown() {
+    const sel = document.getElementById('missionSelect');
+    sel.innerHTML = MISSIONS.map((m, i) => {
+      const doneMark = solvedSet.has(i) ? '✅ ' : '';
+      return `<option value="${i}">${doneMark}${m.shortName}</option>`;
+    }).join('');
+    sel.value = missionIdx;
+    document.getElementById('solvedCount').textContent = solvedSet.size;
+  }
+
+  function switchMode(mode) {
+    appMode = mode;
+    document.getElementById('btnModeMission').classList.toggle('active', mode === 'mission');
+    document.getElementById('btnModeFree').classList.toggle('active', mode === 'free');
+
+    document.getElementById('missionBar').style.display = mode === 'mission' ? 'flex' : 'none';
+    document.getElementById('btnCheck').style.display = mode === 'mission' ? 'inline-block' : 'none';
+    document.getElementById('toolBlue').style.display = mode === 'free' ? 'flex' : 'none';
+    document.getElementById('solvedBadge').style.display = mode === 'mission' ? 'block' : 'none';
+
+    userLines = [];
+    pendingStart = null;
+    setTool('orange');
+    hideFeedback();
+    setTimeout(resizeCanvasToFit, 10);
+  }
+
+  function loadMission(idx) {
+    missionIdx = (idx + MISSIONS.length) % MISSIONS.length;
+    const m = MISSIONS[missionIdx];
+    document.getElementById('missionNum').textContent = `第 ${missionIdx + 1} / ${MISSIONS.length} 題`;
+    document.getElementById('missionPrompt').innerHTML = m.prompt;
+    initMissionDropdown();
+    userLines = [];
+    pendingStart = null;
+    hideFeedback();
+    drawAll();
+  }
+
+  function prevMission() { loadMission(missionIdx - 1); }
+  function nextMission() { loadMission(missionIdx + 1); }
+
+  function setTool(tool) {
+    currentTool = tool;
+    pendingStart = null;
+    document.getElementById('toolOrange').className = 't-btn' + (tool === 'orange' ? ' active-orange' : '');
+    document.getElementById('toolBlue').className = 't-btn' + (tool === 'blue' ? ' active-blue' : '');
+    document.getElementById('toolErase').className = 't-btn' + (tool === 'erase' ? ' active-erase' : '');
+    document.getElementById('liveMeasure').textContent =
+      tool === 'erase' ? '🧽 點一下想刪除的線段' : '準備繪製（1 格 = 1 單位）';
+    drawAll();
+  }
+
+  function undoLine() {
+    if (pendingStart) pendingStart = null;
+    else userLines.pop();
+    hideFeedback();
+    drawAll();
+  }
+
+  function clearUserLines() {
+    userLines = [];
+    pendingStart = null;
+    hideFeedback();
+    drawAll();
+  }
+
+  function hideFeedback() {
+    const fb = document.getElementById('feedbackBanner');
+    fb.className = 'feedback-banner';
+    fb.textContent = '';
+  }
+
+  // ==================== 觸控與滑鼠座標轉換（格點自動吸附） ====================
+  function getGridPointFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+
+    const gx = Math.max(1, Math.min(COLS - 1, Math.round(px / cellPx)));
+    const gy = Math.max(1, Math.min(ROWS - 1, Math.round(py / cellPx)));
+    return { gx, gy, px, py };
+  }
+
+  function formatSegmentMeasure(x1, y1, x2, y2) {
+    const dx = Math.abs(x2 - x1);
+    const dy = Math.abs(y2 - y1);
+    if (dx === 0 && dy === 0) return '0 格';
+    if (dy === 0) return `水平 ${dx} 格`;
+    if (dx === 0) return `垂直 ${dy} 格`;
+    return `橫 ${dx} 格・直 ${dy} 格`;
+  }
+
+  function addSegmentIfValid(x1, y1, x2, y2) {
+    if (x1 === x2 && y1 === y2) return;
+    if (appMode === 'mission' && (x1 < 10 || x2 < 10)) {
+      const fb = document.getElementById('feedbackBanner');
+      fb.className = 'feedback-banner err';
+      fb.textContent = '💡 請在中央虛線「右側」的空白方格區繪製縮放圖喔！（點擊此提示可關閉）';
+      return;
+    }
+
+    const exists = userLines.some(l =>
+      (l.x1 === x1 && l.y1 === y1 && l.x2 === x2 && l.y2 === y2) ||
+      (l.x1 === x2 && l.y1 === y2 && l.x2 === x1 && l.y2 === y1)
+    );
+    if (!exists) {
+      userLines.push({
+        x1, y1, x2, y2,
+        color: currentTool === 'blue' ? '#2563eb' : '#ea580c'
+      });
+    }
+    hideFeedback();
+  }
+
+  function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+    const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+    if (l2 === 0) return Math.hypot(px - x1, py - y1);
+    let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+  }
+
+  function handlePointerDown(e) {
+    e.preventDefault();
+    const pt = getGridPointFromEvent(e);
+    hoverGrid = pt;
+
+    if (currentTool === 'erase') {
+      let minIdx = -1;
+      let minDist = Math.max(22, cellPx * 0.75);
+      userLines.forEach((l, idx) => {
+        const d = pointToSegmentDist(
+          pt.px, pt.py,
+          l.x1 * cellPx, l.y1 * cellPx,
+          l.x2 * cellPx, l.y2 * cellPx
+        );
+        if (d < minDist) {
+          minDist = d;
+          minIdx = idx;
+        }
+      });
+      if (minIdx !== -1) {
+        userLines.splice(minIdx, 1);
+        hideFeedback();
+        drawAll();
+      }
+      return;
+    }
+
+    if (!pendingStart) {
+      pendingStart = { gx: pt.gx, gy: pt.gy };
+      isDragging = true;
+      document.getElementById('liveMeasure').textContent = '已鎖定起點，請點選或拖拉至終點';
+    } else {
+      addSegmentIfValid(pendingStart.gx, pendingStart.gy, pt.gx, pt.gy);
+      pendingStart = null;
+      isDragging = false;
+      document.getElementById('liveMeasure').textContent = '線段完成！可繼續點選下一個頂點';
+    }
+    drawAll();
+  }
+
+  function handlePointerMove(e) {
+    e.preventDefault();
+    const pt = getGridPointFromEvent(e);
+    hoverGrid = pt;
+
+    if (pendingStart && currentTool !== 'erase') {
+      const mText = formatSegmentMeasure(pendingStart.gx, pendingStart.gy, pt.gx, pt.gy);
+      document.getElementById('liveMeasure').textContent = `📏 正在拉線：${mText}`;
+    }
+    drawAll();
+  }
+
+  function handlePointerUp(e) {
+    if (!isDragging || !pendingStart || currentTool === 'erase') return;
+    isDragging = false;
+    if (hoverGrid && (hoverGrid.gx !== pendingStart.gx || hoverGrid.gy !== pendingStart.gy)) {
+      addSegmentIfValid(pendingStart.gx, pendingStart.gy, hoverGrid.gx, hoverGrid.gy);
+      pendingStart = null;
+      document.getElementById('liveMeasure').textContent = '線段完成！可繼續點選下一個頂點';
+      drawAll();
+    }
+  }
+
+  canvas.addEventListener('mousedown', handlePointerDown);
+  canvas.addEventListener('mousemove', handlePointerMove);
+  window.addEventListener('mouseup', handlePointerUp);
+
+  canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+  canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+  canvas.addEventListener('touchend', handlePointerUp, { passive: false });
+
+  // ==================== 繪製方格紙與所有圖形 ====================
+  function drawAll() {
+    const W = cellPx * COLS;
+    const H = cellPx * ROWS;
+    ctx.clearRect(0, 0, W, H);
+
+    for (let c = 0; c <= COLS; c++) {
+      ctx.beginPath();
+      ctx.moveTo(c * cellPx, 0);
+      ctx.lineTo(c * cellPx, H);
+      ctx.strokeStyle = (c % 5 === 0) ? '#cbd5e1' : '#e2e8f0';
+      ctx.lineWidth = (c % 5 === 0) ? 1.4 : 1;
+      ctx.stroke();
+    }
+
+    for (let r = 0; r <= ROWS; r++) {
+      ctx.beginPath();
+      ctx.moveTo(0, r * cellPx);
+      ctx.lineTo(W, r * cellPx);
+      ctx.strokeStyle = (r % 5 === 0) ? '#cbd5e1' : '#e2e8f0';
+      ctx.lineWidth = (r % 5 === 0) ? 1.4 : 1;
+      ctx.stroke();
+    }
+
+    if (appMode === 'mission') {
+      const divX = 10 * cellPx;
+      ctx.save();
+      ctx.fillStyle = 'rgba(239, 246, 255, 0.48)';
+      ctx.fillRect(0, 0, divX, H);
+
+      ctx.strokeStyle = '#93c5fd';
+      ctx.setLineDash([7, 5]);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(divX, 0);
+      ctx.lineTo(divX, H);
+      ctx.stroke();
+      ctx.restore();
+
+      const fontSize = Math.max(12, Math.round(cellPx * 0.44));
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText('【原圖區】', 10, fontSize + 6);
+
+      ctx.fillStyle = '#c2410c';
+      ctx.fillText('【請在此右側空白方格區畫出縮放圖】', divX + 12, fontSize + 6);
+
+      const m = MISSIONS[missionIdx];
+      drawPolygonFillIfClosed(m.origLines, 'rgba(59, 130, 246, 0.22)');
+      m.origLines.forEach(l => drawSegment(l.x1, l.y1, l.x2, l.y2, '#2563eb', 3.5));
+    }
+
+    drawPolygonFillIfClosed(userLines, 'rgba(249, 115, 22, 0.22)');
+    userLines.forEach(l => drawSegment(l.x1, l.y1, l.x2, l.y2, l.color, 4));
+
+    if (pendingStart) {
+      drawGridDot(pendingStart.gx, pendingStart.gy, '#dc2626', Math.max(6, cellPx * 0.22));
+      if (hoverGrid) {
+        ctx.save();
+        ctx.strokeStyle = '#f97316';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(pendingStart.gx * cellPx, pendingStart.gy * cellPx);
+        ctx.lineTo(hoverGrid.gx * cellPx, hoverGrid.gy * cellPx);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (hoverGrid && currentTool !== 'erase') {
+      drawGridDot(hoverGrid.gx, hoverGrid.gy, 'rgba(234, 88, 12, 0.45)', Math.max(7, cellPx * 0.28));
+    }
+  }
+
+  function drawGridDot(gx, gy, color, radius) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(gx * cellPx, gy * cellPx, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSegment(x1, y1, x2, y2, color, width) {
+    const px1 = x1 * cellPx, py1 = y1 * cellPx;
+    const px2 = x2 * cellPx, py2 = y2 * cellPx;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px1, py1);
+    ctx.lineTo(px2, py2);
+    ctx.stroke();
+
+    const dotR = Math.max(4, cellPx * 0.15);
+    drawGridDot(x1, y1, color, dotR);
+    drawGridDot(x2, y2, color, dotR);
+
+    if (document.getElementById('chkShowLen').checked) {
+      const dx = Math.abs(x2 - x1);
+      const dy = Math.abs(y2 - y1);
+      const mx = (px1 + px2) / 2;
+      const my = (py1 + py2) / 2;
+
+      const labelSize = Math.max(11, Math.round(cellPx * 0.38));
+      ctx.font = `bold ${labelSize}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      if (dy === 0 && dx > 0) {
+        ctx.fillText(`${dx}格`, mx, my - 6);
+      } else if (dx === 0 && dy > 0) {
+        ctx.fillText(`${dy}格`, mx - labelSize * 1.3, my + 4);
+      }
+    }
+  }
+
+  function drawPolygonFillIfClosed(lines, fillStyle) {
+    if (lines.length < 3) return;
+    const deg = {};
+    lines.forEach(l => {
+      const k1 = `${l.x1},${l.y1}`, k2 = `${l.x2},${l.y2}`;
+      deg[k1] = (deg[k1] || 0) + 1;
+      deg[k2] = (deg[k2] || 0) + 1;
+    });
+    const keys = Object.keys(deg);
+    if (keys.length !== lines.length || keys.some(k => deg[k] !== 2)) return;
+
+    const adj = {};
+    lines.forEach(l => {
+      const k1 = `${l.x1},${l.y1}`, k2 = `${l.x2},${l.y2}`;
+      (adj[k1] = adj[k1] || []).push(k2);
+      (adj[k2] = adj[k2] || []).push(k1);
+    });
+
+    const ordered = [keys[0]];
+    let prev = null, curr = keys[0];
+    while (ordered.length < keys.length) {
+      const next = adj[curr].find(n => n !== prev);
+      if (!next) return;
+      ordered.push(next);
+      prev = curr;
+      curr = next;
+    }
+
+    ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    ordered.forEach((k, i) => {
+      const [gx, gy] = k.split(',').map(Number);
+      if (i === 0) ctx.moveTo(gx * cellPx, gy * cellPx);
+      else ctx.lineTo(gx * cellPx, gy * cellPx);
+    });
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // ==================== 自動幾何比對批改引擎 ====================
+  function normalizeSegments(lines) {
+    if (lines.length === 0) return [];
+    let minX = Infinity, minY = Infinity;
+    lines.forEach(l => {
+      minX = Math.min(minX, l.x1, l.x2);
+      minY = Math.min(minY, l.y1, l.y2);
+    });
+
+    return lines.map(l => {
+      let ax = l.x1 - minX, ay = l.y1 - minY;
+      let bx = l.x2 - minX, by = l.y2 - minY;
+      if (ax > bx || (ax === bx && ay > by)) {
+        [ax, bx] = [bx, ax];
+        [ay, by] = [by, ay];
+      }
+      return `${ax},${ay}->${bx},${by}`;
+    }).sort();
+  }
+
+  function checkDrawing() {
+    const m = MISSIONS[missionIdx];
+    const fb = document.getElementById('feedbackBanner');
+
+    if (userLines.length === 0) {
+      fb.className = 'feedback-banner err';
+      fb.textContent = '你還沒畫出任何線段喔！請先在右側方格區用手指點選格點連線。';
+      return;
+    }
+
+    const expectedRaw = m.origLines.map(l => ({
+      x1: Math.round(l.x1 * m.scale),
+      y1: Math.round(l.y1 * m.scale),
+      x2: Math.round(l.x2 * m.scale),
+      y2: Math.round(l.y2 * m.scale)
+    }));
+
+    const expectedNorm = normalizeSegments(expectedRaw);
+    const userNorm = normalizeSegments(userLines);
+
+    const isMatch = (expectedNorm.length === userNorm.length) &&
+                    expectedNorm.every((seg, i) => seg === userNorm[i]);
+
+    if (isMatch) {
+      solvedSet.add(missionIdx);
+      initMissionDropdown();
+      fb.className = 'feedback-banner ok';
+      const scaleLabel = m.scale === 0.5 ? '1/2 倍' : m.scale === 1 / 3 ? '1/3 倍' : `${m.scale} 倍`;
+      fb.innerHTML = solvedSet.size === MISSIONS.length
+        ? `🏆 <strong>恭喜全數制霸（10 / 10 題完成）！</strong> 你已經完全掌握方格紙畫放大圖與縮圖的訣竅了！`
+        : `🎉 <strong>畫得完全正確！</strong> 形狀與邊長倍數（${scaleLabel}）分毫不差！快按「下一題」繼續挑戰！`;
+    } else {
+      fb.className = 'feedback-banner err';
+      fb.innerHTML = `❌ <strong>還差一點點喔！</strong> 提示：${m.hint}（點此訊息可關閉）`;
+    }
+  }
+
+  window.addEventListener('resize', resizeCanvasToFit);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvasToFit, 120));
+  window.addEventListener('DOMContentLoaded', () => {
+    loadMission(0);
+    resizeCanvasToFit();
+  });
+</script>
+</body>
+</html>
